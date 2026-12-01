@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { environment } from '../../environments/environment';
-import { ApiData, compass, condition } from './api-data';
+import { ApiData, compass, condition, toForecast } from './api-data';
 
 describe('ApiData', () => {
   let data: ApiData;
@@ -36,7 +37,7 @@ describe('ApiData', () => {
     expect(data.city('bangkok')).toMatchObject({ group: 'other', dataFreshness: 'stale' });
   });
 
-  it('loads current + history once per city', () => {
+  it('loads current + history + forecast once per city', () => {
     data.loadDetails('hanoi');
     data.loadDetails('hanoi'); // already loading: no second request
     http.expectOne(`${base}/cities/hanoi/current`).flush({
@@ -51,6 +52,14 @@ describe('ApiData', () => {
         { time: '2026-11-15T09:00:00Z', pm2_5: 31.2, us_aqi: 92 },
       ],
     });
+    http.expectOne(`${base}/cities/hanoi/forecast?horizon=24h`).flush({
+      city_slug: 'hanoi', generated_at: '2026-11-15T09:00:00Z', unit: 'µg/m³',
+      source: 'model', model_version: 'g20-hourly-f3-replay-v1', station_name: 'Dragon',
+      points: [
+        { time: '2026-11-15T10:00:00Z', horizon_h: 1, pm2_5: 33.4, category: 'moderate', cams_pm2_5: 30.1 },
+        { time: '2026-11-15T11:00:00Z', horizon_h: 2, pm2_5: 35.0, category: 'moderate' },
+      ],
+    });
 
     const d = data.details('hanoi')!;
     expect(d.usAqi).toBe(139);
@@ -59,7 +68,13 @@ describe('ApiData', () => {
       { time: '2026-11-15T08:00:00Z', pm25: 29.9 },
       { time: '2026-11-15T09:00:00Z', pm25: 31.2 },
     ]);
-    expect(d.forecast).toEqual([]);
+    expect(d.forecastSource).toBe('model');
+    expect(d.modelVersion).toBe('g20-hourly-f3-replay-v1');
+    expect(d.stationName).toBe('Dragon');
+    expect(d.forecast).toEqual([
+      { time: '2026-11-15T10:00:00Z', model: 33.4, cams: 30.1 },
+      { time: '2026-11-15T11:00:00Z', model: 35.0, cams: undefined },
+    ]);
 
     data.loadDetails('hanoi'); // loaded: no request
   });
@@ -68,10 +83,40 @@ describe('ApiData', () => {
     data.loadDetails('manila');
     http.expectOne(`${base}/cities/manila/current`).flush({ city_slug: 'manila', stale: true });
     http.expectOne(`${base}/cities/manila/history?hours=72`).flush({ city_slug: 'manila', points: [] });
+    http.expectOne(`${base}/cities/manila/forecast?horizon=24h`).flush({
+      city_slug: 'manila', generated_at: '2026-11-15T09:00:00Z', unit: 'µg/m³',
+      source: 'cams_fallback', fallback_reason: 'city_not_covered', points: [],
+    });
 
     const d = data.details('manila')!;
     expect(d.history).toEqual([]);
     expect(d.advice).toBe('');
+    expect(d.forecastSource).toBe('cams_fallback');
+    expect(d.forecast).toEqual([]);
+  });
+
+  it('still shows the city when its forecast fails', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    data.loadDetails('hanoi');
+    http.expectOne(`${base}/cities/hanoi/current`).flush({ city_slug: 'hanoi', us_aqi: 80, stale: false });
+    http.expectOne(`${base}/cities/hanoi/history?hours=72`).flush({ city_slug: 'hanoi', points: [] });
+    http.expectOne(`${base}/cities/hanoi/forecast?horizon=24h`)
+      .flush({ error: { code: 'INTERNAL', message: 'internal error' } }, { status: 500, statusText: 'Error' });
+
+    const d = data.details('hanoi')!;
+    expect(d.usAqi).toBe(80);
+    expect(d.forecastSource).toBe('none');
+    expect(d.forecast).toEqual([]);
+  });
+
+  it('puts the CAMS value in cams when CAMS replaces the model', () => {
+    const f = toForecast({
+      source: 'cams_fallback', fallback_reason: 'model_unavailable',
+      points: [{ time: '2026-11-15T10:00:00Z', horizon_h: 1, pm2_5: 41.5, cams_pm2_5: 41.5 }],
+    });
+    expect(f.forecastSource).toBe('cams_fallback');
+    expect(f.fallbackReason).toBe('model_unavailable');
+    expect(f.forecast).toEqual([{ time: '2026-11-15T10:00:00Z', model: undefined, cams: 41.5 }]);
   });
 
   it('has no model info until the API serves /model/info', () => {

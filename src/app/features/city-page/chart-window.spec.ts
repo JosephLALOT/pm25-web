@@ -10,7 +10,7 @@ describe('chartWindow', () => {
     const d = details();
     const lastObservation = Date.parse(d.history[d.history.length - 1].time);
 
-    for (const hours of [6, 12, 24, 30]) {
+    for (const hours of [6, 12, 24]) {
       const w = chartWindow(d, hours);
       expect(w.forecast.length).toBe(hours);
       expect(w.start).toBe(lastObservation - hours * HOUR);
@@ -28,6 +28,5 @@ describe('chartWindow', () => {
     };
     expect(span(6)).toBeLessThan(span(12));
     expect(span(12)).toBeLessThan(span(24));
-    expect(span(24)).toBeLessThan(span(30));
   });
 });

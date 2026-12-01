@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { City, CityDetails, ModelInfo, Weather } from './models';
+import { City, CityDetails, FORECAST_HOURS, ModelInfo, Weather } from './models';
 
 // ---- API responses (pm25-platform contracts/openapi.yaml). A missing value is
 // omitted, never null.
@@ -37,9 +37,17 @@ interface ApiHistory {
   points: { time: string; pm2_5: number }[];
 }
 
+export interface ApiForecast {
+  source: 'model' | 'cams_fallback';
+  fallback_reason?: string;
+  model_version?: string;
+  station_name?: string;
+  // pm2_5: the served value (model, or CAMS in fallback); cams_pm2_5: CAMS baseline
+  points: { time: string; horizon_h: number; pm2_5?: number; cams_pm2_5?: number }[];
+}
+
 // Same public surface as MockData, filled from the API (pm25-platform).
-// The forecast and the model info come from the forecasts module, not built yet:
-// until then, forecast is empty and modelInfo is null (no model delivered).
+// modelInfo stays null until the API serves /model/info.
 @Injectable({ providedIn: 'root' })
 export class ApiData {
   private http = inject(HttpClient);
@@ -82,7 +90,8 @@ export class ApiData {
     return this.detailsById()[id];
   }
 
-  // Fetches current + history for a city, once.
+  // Fetches current + history + forecast for a city, once. A failed forecast
+  // does not hide the rest of the page: the city is then shown without one.
   loadDetails(id: string): void {
     if (this.detailsById()[id] || this.loading.has(id)) return;
     this.loading.add(id);
@@ -90,9 +99,15 @@ export class ApiData {
     forkJoin({
       current: this.http.get<ApiCurrent>(`${city}/current`),
       history: this.http.get<ApiHistory>(`${city}/history?hours=72`),
+      forecast: this.http.get<ApiForecast>(`${city}/forecast?horizon=${FORECAST_HOURS}h`).pipe(
+        catchError(err => {
+          console.error(`Cannot load the forecast of ${id}`, err);
+          return of(null);
+        }),
+      ),
     }).subscribe({
-      next: ({ current, history }) => {
-        this.detailsById.update(all => ({ ...all, [id]: toDetails(current, history) }));
+      next: ({ current, history, forecast }) => {
+        this.detailsById.update(all => ({ ...all, [id]: toDetails(current, history, forecast) }));
         this.loading.delete(id);
       },
       error: err => {
@@ -120,12 +135,12 @@ export function toCity(c: ApiCity, pm25: number, time: string, stale: boolean): 
   };
 }
 
-export function toDetails(current: ApiCurrent, history: ApiHistory): CityDetails {
+export function toDetails(current: ApiCurrent, history: ApiHistory, forecast: ApiForecast | null): CityDetails {
   const w = current.weather;
   return {
     usAqi: current.us_aqi ?? 0,
     advice: current.advice ?? '',
-    modelVersion: '—', // no model forecast yet
+    modelVersion: forecast?.model_version ?? '—',
     weather: {
       condition: condition(w?.weather_code ?? null),
       temperature: Math.round(w?.temperature_c ?? 0),
@@ -134,7 +149,24 @@ export function toDetails(current: ApiCurrent, history: ApiHistory): CityDetails
       windDir: compass(w?.wind_direction_deg ?? null),
     },
     history: history.points.map(p => ({ time: p.time, pm25: p.pm2_5 })),
-    forecast: [],
+    ...toForecast(forecast),
+  };
+}
+
+// API forecast → points and source. With the model, model = pm2_5 and cams =
+// cams_pm2_5; with the CAMS fallback, only cams. Points without any value are dropped.
+// e.g. { source: 'model', points: [{ time, horizon_h: 1, pm2_5: 51, cams_pm2_5: 47.2 }] }
+//      → { forecastSource: 'model', forecast: [{ time, model: 51, cams: 47.2 }] }
+export function toForecast(f: ApiForecast | null): Pick<CityDetails, 'forecast' | 'forecastSource' | 'fallbackReason' | 'stationName'> {
+  if (!f) return { forecast: [], forecastSource: 'none' };
+  const model = f.source === 'model';
+  return {
+    forecastSource: f.source,
+    fallbackReason: f.fallback_reason,
+    stationName: f.station_name,
+    forecast: f.points
+      .map(p => ({ time: p.time, model: model ? p.pm2_5 : undefined, cams: model ? p.cams_pm2_5 : p.pm2_5 }))
+      .filter(p => p.model !== undefined || p.cams !== undefined),
   };
 }
 

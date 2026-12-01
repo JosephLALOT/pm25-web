@@ -55,6 +55,14 @@
 
 // ---------- chart ----------
 .chart-card { margin-bottom: 16px; }
+
+// shown when CAMS replaces our model: same orange as stale data
+.notice {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid #e08a00;
+  color: var(--ink);
+}
 .chart-head {
   display: flex;
   flex-wrap: wrap;

@@ -49,24 +49,31 @@ export interface HistoryPoint {
   pm25: number;          // µg/m³
 }
 
-// The model forecasts h+1 to h+30 (hours after the last run)
-export const FORECAST_HOURS = 30;
+// The model forecasts h+1 to h+24 (hours after the current hour)
+export const FORECAST_HOURS = 24;
 
-// One forecast hour
+// One forecast hour. A missing value is left out.
 export interface ForecastPoint {
   time: string;          // ISO date
-  model: number;         // our model's forecast, e.g. 51.0
-  cams: number;          // CAMS forecast (baseline), e.g. 47.2
+  model?: number;        // our model's forecast, e.g. 51.0 (absent when CAMS is served instead)
+  cams?: number;         // CAMS forecast (baseline), e.g. 47.2
 }
+
+// Where the forecast comes from: our model, CAMS because the model could not
+// answer, or nothing (the forecast could not be loaded).
+export type ForecastSource = 'model' | 'cams_fallback' | 'none';
 
 // Everything the city page shows on top of City
 export interface CityDetails {
   usAqi: number;                // e.g. 132
   advice: string;               // e.g. 'Sensitive groups: limit outdoor activity.'
-  modelVersion: string;         // e.g. '1.0.0'
+  modelVersion: string;         // e.g. 'g20-hourly-f3-replay-v1'
   weather: Weather;
   history: HistoryPoint[];      // last 72 hours
-  forecast: ForecastPoint[];    // h+1 to h+30 (FORECAST_HOURS points)
+  forecast: ForecastPoint[];    // h+1 to h+24 (FORECAST_HOURS points)
+  forecastSource: ForecastSource;
+  fallbackReason?: string;      // why CAMS is served, e.g. 'model_unavailable'
+  stationName?: string;         // station the model forecasts for, e.g. 'Dragon'
 }
 
 // ============================================= ABOUT =============================================

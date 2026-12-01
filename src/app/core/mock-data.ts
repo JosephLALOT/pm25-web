@@ -24,7 +24,7 @@ function makeHistory(current: number, seed: number, lagHours = 0): HistoryPoint[
   });
 }
 
-// h+1 → h+30 after NOW. e.g. { time: '…', model: 51.0, cams: 47.2 }
+// h+1 → h+24 after NOW. e.g. { time: '…', model: 51.0, cams: 47.2 }
 function makeForecast(current: number, seed: number): ForecastPoint[] {
   return Array.from({ length: FORECAST_HOURS }, (_, k) => ({
     time: hoursFrom(k + 1),
@@ -55,6 +55,7 @@ export class MockData {
     hanoi: {
       usAqi: 132,                                    // e.g. 132
       modelVersion: '1.0.0',                         // e.g. '1.0.0'
+      forecastSource: 'model',
       advice: 'Sensitive groups: limit outdoor activity.',
       weather: { condition: 'Sunny', temperature: 27, humidity: 78, windKmh: 6, windDir: 'NE' },
       history: makeHistory(48.2, 0),
@@ -62,7 +63,7 @@ export class MockData {
     },
     bangkok: {
       usAqi: 109,
-      modelVersion: '1.0.0',
+      modelVersion: '1.0.0', forecastSource: 'model',
       advice: 'Sensitive groups: limit outdoor activity.',
       weather: { condition: 'Cloudy', temperature: 32, humidity: 70, windKmh: 8, windDir: 'SW' },
       history: makeHistory(38.7, 6),
@@ -70,7 +71,7 @@ export class MockData {
     },
     jakarta: {
       usAqi: 163,
-      modelVersion: '1.0.0',
+      modelVersion: '1.0.0', forecastSource: 'model',
       advice: 'Everyone: limit outdoor activity.',
       weather: { condition: 'Cloudy', temperature: 30, humidity: 75, windKmh: 7, windDir: 'E' },
       history: makeHistory(72.4, 9),
@@ -78,7 +79,7 @@ export class MockData {
     },
     vientiane: {
       usAqi: 154,
-      modelVersion: '1.0.0',
+      modelVersion: '1.0.0', forecastSource: 'model',
       advice: 'Everyone: limit outdoor activity.',
       weather: { condition: 'Cloudy', temperature: 29, humidity: 65, windKmh: 4, windDir: 'S' },
       history: makeHistory(61.3, 3),
@@ -86,7 +87,7 @@ export class MockData {
     },
     yangon: {
       usAqi: 74,
-      modelVersion: '1.0.0',
+      modelVersion: '1.0.0', forecastSource: 'model',
       advice: 'Air quality is acceptable.',
       weather: { condition: 'Sunny', temperature: 31, humidity: 60, windKmh: 5, windDir: 'S' },
       history: makeHistory(21.6, 12, 3), // last observation is 3 h old (stale)

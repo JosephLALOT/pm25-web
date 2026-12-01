@@ -21,9 +21,9 @@ describe('AboutPage', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('says that no model is available instead of showing model numbers', () => {
+  it('says that the model has no scores yet instead of showing model numbers', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Model not available yet');
+    expect(text).toContain('No model scores yet');
     expect(text).not.toContain('Model error');
   });
 });

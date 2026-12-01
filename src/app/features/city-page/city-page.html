@@ -30,6 +30,11 @@
         }
       </div>
     </div>
+    @if (details()?.forecastSource === 'cams_fallback') {
+      <p class="notice small" role="status">
+        Our model forecast is not available for {{ c.name }} right now. The chart shows the CAMS forecast instead.
+      </p>
+    }
     <div #chart class="chart" role="img" [attr.aria-label]="'PM2.5 history and forecast for station ' + c.station + ', ' + c.name"></div>
   </section>
 
@@ -73,10 +78,16 @@
     </section>
 
     <p class="muted small">
-      @if (d.forecast.length > 0) {
-        Forecast for station {{ c.station }} by model v{{ d.modelVersion }}, generated {{ updatedAt }}, from h+1 to h+{{ d.forecast.length }}.
-      } @else {
-        No model forecast yet.
+      @switch (d.forecastSource) {
+        @case ('model') {
+          Forecast for station {{ d.stationName ?? c.station }} by model {{ d.modelVersion }}, from h+1 to h+{{ d.forecast.length }}.
+        }
+        @case ('cams_fallback') {
+          CAMS forecast (Copernicus), shown because our model could not forecast this hour.
+        }
+        @default {
+          No forecast available.
+        }
       }
       <a routerLink="/about">How we forecast →</a>
     </p>

@@ -39,8 +39,10 @@
     <section id="forecast">
       <h2>How we forecast</h2>
       <p>
-        The forecast model is built by the data science part of the team from past PM2.5 values.
-        Once it is delivered, it will run every hour and its forecasts will be shown next to the
+        The forecast model is built by the data science part of the team. For each city it
+        follows one ground monitoring station: from that station's recent hourly PM2.5
+        readings (OpenAQ) and the weather forecast (Open-Meteo), a LightGBM model predicts the
+        next 24 hours, hour by hour. The forecast is refreshed every hour and shown next to the
         CAMS forecast so you can compare both.
       </p>
       @if (model; as m) {
@@ -52,8 +54,9 @@
         </div>
       } @else {
         <div class="callout">
-          <strong>Model not available yet.</strong>
-          The forecasts shown come from CAMS.
+          <strong>No model scores yet.</strong>
+          The error of our model against observed values will be published once enough
+          forecasts have been compared.
         </div>
       }
     </section>
@@ -65,7 +68,14 @@
         Outside Europe, values come from the CAMS global model at about 45 km resolution.
         They are estimates for the area, not readings from a ground station.
       </div>
-      <p>If our model is unavailable, the site automatically shows the CAMS forecast instead.</p>
+      <p>
+        Our model forecasts the station's value, while the measured curve comes from CAMS for the
+        city area, so the two curves can differ where they meet.
+      </p>
+      <p>
+        If the station's latest reading is too old, or the model does not answer, the site
+        automatically shows the CAMS forecast instead.
+      </p>
     </section>
 
     <section id="categories">

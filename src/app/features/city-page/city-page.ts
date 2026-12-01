@@ -3,7 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import * as echarts from 'echarts';
 import { ApiData } from '../../core/api-data';
-import { CATEGORIES, CityDetails, FORECAST_HOURS, categoryOf } from '../../core/models';
+import { CATEGORIES, CityDetails, FORECAST_HOURS, ForecastPoint, categoryOf } from '../../core/models';
 import { chartWindow } from './chart-window';
 
 @Component({
@@ -35,22 +35,28 @@ export class CityPage {
     return { avg: sum / values.length, min: Math.min(...values), max: Math.max(...values) };
   });
 
-  readonly next24 = computed(() => (this.details()?.forecast ?? []).slice(0, 24));
+  // next 24 hours with the served value: the model, or CAMS when the model could not answer
+  readonly next24 = computed(() =>
+    (this.details()?.forecast ?? [])
+      .slice(0, 24)
+      .map(p => ({ time: p.time, value: served(p) }))
+      .filter((p): p is { time: string; value: number } => p.value !== undefined),
+  );
 
   readonly peak = computed(() => {
     const points = this.next24();
     if (points.length === 0) return undefined;
-    const top = points.reduce((best, p) => (p.model > best.model ? p : best));
-    return { value: top.model, time: top.time, cat: categoryOf(top.model) };
+    const top = points.reduce((best, p) => (p.value > best.value ? p : best));
+    return { value: top.value, time: top.time, cat: categoryOf(top.value) };
   });
 
-  readonly hoursAbove = computed(() => this.next24().filter(p => p.model > 35.4).length);
+  readonly hoursAbove = computed(() => this.next24().filter(p => p.value > 35.4).length);
 
-  // ---------------------------------------------------------------- NEW: chart
+  // ---------------------------------------------------------------- chart
 
-  // horizon buttons, up to the model's last step (h+30). e.g. { hours: 12, label: '12 h' }
-  readonly horizons = [6, 12, 24, FORECAST_HOURS].map(hours => ({ hours, label: `${hours} h` }));
-  readonly horizon = signal(24); // selected horizon, in hours
+  // horizon buttons, up to the model's last step (h+24). e.g. { hours: 12, label: '12 h' }
+  readonly horizons = [6, 12, FORECAST_HOURS].map(hours => ({ hours, label: `${hours} h` }));
+  readonly horizon = signal(FORECAST_HOURS); // selected horizon, in hours
 
   // the <div #chart> of the HTML (may not exist if the city is unknown)
   private chartEl = viewChild<ElementRef<HTMLDivElement>>('chart');
@@ -96,13 +102,14 @@ export class CityPage {
     const { forecast, history, start } = chartWindow(d, hours);
     const lastObservation = d.history[d.history.length - 1].time;
 
-    // [time, value] pairs, the format ECharts expects on a time axis
+    // [time, value] pairs, the format ECharts expects on a time axis. Hours
+    // without a value are left out (e.g. no model line in CAMS fallback).
     const measured = history.map(p => [p.time, p.pm25]);
-    const model = forecast.map(p => [p.time, p.model]);
-    const cams = forecast.map(p => [p.time, p.cams]);
+    const model = forecast.filter(p => p.model !== undefined).map(p => [p.time, p.model!]);
+    const cams = forecast.filter(p => p.cams !== undefined).map(p => [p.time, p.cams!]);
 
     // top of the y axis: highest visible value + 15 %, rounded to 10
-    const top = Math.max(...history.map(p => p.pm25), ...forecast.map(p => p.model), ...forecast.map(p => p.cams));
+    const top = Math.max(1, ...[...measured, ...model, ...cams].map(p => p[1] as number));
     const yMax = Math.ceil((top * 1.15) / 10) * 10;
 
     return {
@@ -124,7 +131,7 @@ export class CityPage {
       },
       legend: {
         bottom: 0,
-        data: ['Measured', 'Our model', 'CAMS forecast'],
+        data: model.length > 0 ? ['Measured', 'Our model', 'CAMS forecast'] : ['Measured', 'CAMS forecast'],
         textStyle: { color: ink },
       },
       tooltip: {
@@ -183,4 +190,10 @@ export class CityPage {
       ],
     };
   }
+}
+
+// Value shown for a forecast hour: the model, or CAMS when the model is missing.
+// e.g. served({ time, model: 51, cams: 47.2 }) → 51   served({ time, cams: 47.2 }) → 47.2
+export function served(p: ForecastPoint): number | undefined {
+  return p.model ?? p.cams;
 }

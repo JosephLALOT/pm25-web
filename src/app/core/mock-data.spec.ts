@@ -27,11 +27,11 @@ describe('MockData', () => {
     }
   });
 
-  it('forecasts h+1 to h+30, hour by hour, without an uncertainty range', () => {
+  it('forecasts h+1 to h+24, hour by hour, without an uncertainty range', () => {
     for (const c of data.cities()) {
       const { forecast, history } = data.details(c.id)!;
       expect(forecast.length).toBe(FORECAST_HOURS);
-      expect(FORECAST_HOURS).toBe(30);
+      expect(FORECAST_HOURS).toBe(24);
 
       const lastRun = Date.parse(forecast[0].time) - 3_600_000;
       forecast.forEach((p, k) => expect(Date.parse(p.time)).toBe(lastRun + (k + 1) * 3_600_000));
