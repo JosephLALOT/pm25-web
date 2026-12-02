@@ -8,7 +8,9 @@
   <header class="city-head">
     <div>
       <h1>{{ c.name }} <span class="muted">· {{ c.country }}</span></h1>
-      <p class="station muted small">Station: {{ c.station }}</p>
+      @if (c.station) {
+        <p class="station muted small">Forecast station: {{ c.station }}</p>
+      }
     </div>
     <div class="now">
       <span class="big">{{ c.pm25 }}</span>
@@ -21,7 +23,7 @@
 
   <section class="card chart-card">
     <div class="chart-head">
-      <h2>PM2.5 at {{ c.station }} <span class="muted">(station, µg/m³, hourly)</span></h2>
+      <h2>PM2.5 in {{ c.name }} <span class="muted">(µg/m³, hourly)</span></h2>
       <div class="horizon" role="group" aria-label="Forecast horizon">
         @for (h of horizons; track h.hours) {
           <button type="button" [class.on]="horizon() === h.hours" (click)="horizon.set(h.hours)">
@@ -35,7 +37,7 @@
         Our model forecast is not available for {{ c.name }} right now. The chart shows the CAMS forecast instead.
       </p>
     }
-    <div #chart class="chart" role="img" [attr.aria-label]="'PM2.5 history and forecast for station ' + c.station + ', ' + c.name"></div>
+    <div #chart class="chart" role="img" [attr.aria-label]="'PM2.5 history and forecast for ' + c.name"></div>
   </section>
 
   @if (details(); as d) {

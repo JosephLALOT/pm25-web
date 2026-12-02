@@ -12,7 +12,7 @@ vi.mock('echarts', () => ({
 }));
 
 const hanoi: City = {
-  id: 'hanoi', name: 'Hanoi', station: 'Hanoi', country: 'VN', lat: 21.03, lon: 105.85,
+  id: 'hanoi', name: 'Hanoi', station: 'Dragon', country: 'VN', lat: 21.03, lon: 105.85,
   group: 'vietnam', pm25: 48.2, observationTimestamp: '2026-11-15T09:00:00Z', dataFreshness: 'fresh',
 };
 
@@ -52,6 +52,7 @@ describe('CityPage', () => {
     const { page, text } = await render(base);
     expect(page).toBeTruthy();
     expect(text).toContain('Hanoi');
+    expect(text).toContain('Forecast station: Dragon');
     expect(text).toContain('Sensitive groups: limit outdoor activity.');
     expect(text).toContain('No forecast available.');
     expect(text).not.toContain('Forecast peak');

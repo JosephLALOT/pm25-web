@@ -69,7 +69,9 @@ export class MapPage {
     const el = document.createElement('div');
     const title = document.createElement('strong');
     title.textContent = c.name;
-    el.append(title, document.createElement('br'), `Station: ${c.station}`, document.createElement('br'), `${c.pm25} µg/m³ (${c.cat.label})`);
+    el.append(title, document.createElement('br'));
+    if (c.station) el.append(`Forecast station: ${c.station}`, document.createElement('br'));
+    el.append(`${c.pm25} µg/m³ (${c.cat.label})`);
     return el;
   }
 }

@@ -2,7 +2,7 @@
 export interface City {
   id: string;                    // used in the URL, e.g. 'hanoi' → /city/hanoi
   name: string;                  // e.g. 'Hanoi'
-  station: string;               // monitoring station our forecasts are made for, e.g. 'Rangoon'
+  station: string;               // station the model forecasts for, named as the DS forecast API names it, e.g. 'Dragon'; '' if not covered
   country: string;               // e.g. 'Vietnam'
   lat: number;                   // e.g. 21.03
   lon: number;                   // e.g. 105.85

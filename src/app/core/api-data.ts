@@ -13,6 +13,7 @@ interface ApiCity {
   country: string; // ISO code, e.g. 'VN'
   latitude: number;
   longitude: number;
+  station_name?: string; // station the model forecasts for, e.g. 'Dragon'; omitted if not covered
 }
 
 interface ApiOverview {
@@ -124,7 +125,7 @@ export function toCity(c: ApiCity, pm25: number, time: string, stale: boolean): 
   return {
     id: c.slug,
     name: c.name,
-    station: c.name, // the API has no station name yet: the grid point of the city
+    station: c.station_name ?? '',
     country: c.country,
     lat: c.latitude,
     lon: c.longitude,
