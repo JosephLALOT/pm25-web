@@ -42,8 +42,8 @@
         The forecast model is built by the data science part of the team. For each city it
         follows one ground monitoring station: from that station's recent hourly PM2.5
         readings (OpenAQ) and the weather forecast (Open-Meteo), a LightGBM model predicts the
-        next 24 hours, hour by hour. The forecast is refreshed every hour and shown next to the
-        CAMS forecast so you can compare both.
+        next 24 hours, hour by hour. The forecast is refreshed every hour. To compare it with the
+        CAMS forecast, turn on "CAMS forecast" in the chart legend.
       </p>
       @if (model; as m) {
         <div class="model-box">

@@ -58,6 +58,10 @@ export class CityPage {
   readonly horizons = [6, 12, FORECAST_HOURS].map(hours => ({ hours, label: `${hours} h` }));
   readonly horizon = signal(FORECAST_HOURS); // selected horizon, in hours
 
+  // CAMS curve next to our model: hidden until the user turns it on in the
+  // legend. Kept here because each redraw replaces the chart options.
+  readonly showCams = signal(false);
+
   // the <div #chart> of the HTML (may not exist if the city is unknown)
   private chartEl = viewChild<ElementRef<HTMLDivElement>>('chart');
   private chart?: echarts.ECharts;
@@ -78,8 +82,13 @@ export class CityPage {
         this.chart.dispose();
         this.chart = undefined;
       }
-      this.chart ??= echarts.init(el);
-      this.chart.setOption(this.buildOption(d, hours), true);
+      if (!this.chart) {
+        this.chart = echarts.init(el);
+        this.chart.on('legendselectchanged', (e: any) => {
+          if (e.name === CAMS) this.showCams.set(e.selected[CAMS]);
+        });
+      }
+      this.chart.setOption(this.buildOption(d, hours, this.showCams()), true);
     });
 
     // follow the window size, and clean up when leaving the page
@@ -91,7 +100,7 @@ export class CityPage {
     });
   }
 
-  private buildOption(d: CityDetails, hours: number): echarts.EChartsOption {
+  private buildOption(d: CityDetails, hours: number, showCams: boolean): echarts.EChartsOption {
     // colors from the CSS variables, so the chart follows light / dark mode
     const css = getComputedStyle(document.documentElement);
     const ink = css.getPropertyValue('--ink').trim();
@@ -108,8 +117,11 @@ export class CityPage {
     const model = forecast.filter(p => p.model !== undefined).map(p => [p.time, p.model!]);
     const cams = forecast.filter(p => p.cams !== undefined).map(p => [p.time, p.cams!]);
 
+    // without the model, CAMS is the forecast: always shown at first
+    const camsVisible = model.length === 0 || showCams;
+
     // top of the y axis: highest visible value + 15 %, rounded to 10
-    const top = Math.max(1, ...[...measured, ...model, ...cams].map(p => p[1] as number));
+    const top = Math.max(1, ...[...measured, ...model, ...(camsVisible ? cams : [])].map(p => p[1] as number));
     const yMax = Math.ceil((top * 1.15) / 10) * 10;
 
     return {
@@ -131,7 +143,8 @@ export class CityPage {
       },
       legend: {
         bottom: 0,
-        data: model.length > 0 ? ['Measured', 'Our model', 'CAMS forecast'] : ['Measured', 'CAMS forecast'],
+        data: model.length > 0 ? ['Measured', 'Our model', CAMS] : ['Measured', CAMS],
+        selected: { [CAMS]: camsVisible },
         textStyle: { color: ink },
       },
       tooltip: {
@@ -180,7 +193,7 @@ export class CityPage {
           itemStyle: { color: ink },
         },
         {
-          name: 'CAMS forecast',
+          name: CAMS,
           type: 'line',
           data: cams,
           showSymbol: false,
@@ -191,6 +204,9 @@ export class CityPage {
     };
   }
 }
+
+// Legend name of the CAMS curve, also used to follow its toggle
+const CAMS = 'CAMS forecast';
 
 // Value shown for a forecast hour: the model, or CAMS when the model is missing.
 // e.g. served({ time, model: 51, cams: 47.2 }) → 51   served({ time, cams: 47.2 }) → 47.2

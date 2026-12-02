@@ -6,9 +6,18 @@ import { ApiData } from '../../core/api-data';
 import { City, CityDetails } from '../../core/models';
 import { CityPage } from './city-page';
 
-// jsdom has no canvas: the chart library is replaced by a no-op chart
+// jsdom has no canvas: the chart library is replaced by a fake chart that
+// keeps the last options and the legend toggle handler
+const chart = vi.hoisted(() => ({
+  option: undefined as any,
+  onLegend: undefined as ((e: { name: string; selected: Record<string, boolean> }) => void) | undefined,
+}));
 vi.mock('echarts', () => ({
-  init: () => ({ setOption() {}, getDom() {}, resize() {}, dispose() {} }),
+  init: () => ({
+    setOption(o: any) { chart.option = o; },
+    on(_event: string, handler: any) { chart.onLegend = handler; },
+    getDom() {}, resize() {}, dispose() {},
+  }),
 }));
 
 const hanoi: City = {
@@ -36,7 +45,7 @@ class FakeData {
 }
 
 describe('CityPage', () => {
-  async function render(d: CityDetails): Promise<{ page: CityPage; text: string }> {
+  async function render(d: CityDetails): Promise<{ page: CityPage; text: string; fixture: ComponentFixture<CityPage> }> {
     details = d;
     await TestBed.configureTestingModule({
       imports: [CityPage],
@@ -45,7 +54,7 @@ describe('CityPage', () => {
     const fixture: ComponentFixture<CityPage> = TestBed.createComponent(CityPage);
     fixture.componentRef.setInput('id', 'hanoi');
     await fixture.whenStable();
-    return { page: fixture.componentInstance, text: (fixture.nativeElement as HTMLElement).textContent ?? '' };
+    return { page: fixture.componentInstance, text: (fixture.nativeElement as HTMLElement).textContent ?? '', fixture };
   }
 
   it('shows no forecast line or forecast cards without a forecast', async () => {
@@ -83,5 +92,34 @@ describe('CityPage', () => {
     expect(text).toContain('Our model forecast is not available for Hanoi right now');
     expect(page.peak()?.value).toBe(38.0);
     expect(page.hoursAbove()).toBe(1);
+  });
+
+  const withModel: CityDetails = {
+    ...base, forecastSource: 'model', modelVersion: 'g20-hourly-f3-replay-v1', stationName: 'Dragon',
+    forecast: [{ time: '2026-11-15T10:00:00Z', model: 50.2, cams: 90.0 }],
+  };
+
+  it('hides the CAMS curve next to the model until the legend turns it on', async () => {
+    const { fixture } = await render(withModel);
+    expect(chart.option.legend.selected).toEqual({ 'CAMS forecast': false });
+    expect(chart.option.yAxis.max).toBe(60); // 50.2 + 15 %: the hidden 90 does not count
+
+    chart.onLegend!({ name: 'CAMS forecast', selected: { 'CAMS forecast': true } });
+    await fixture.whenStable();
+    expect(chart.option.legend.selected).toEqual({ 'CAMS forecast': true });
+    expect(chart.option.yAxis.max).toBe(110);
+  });
+
+  it('keeps the CAMS choice when the horizon changes', async () => {
+    const { page, fixture } = await render(withModel);
+    chart.onLegend!({ name: 'CAMS forecast', selected: { 'CAMS forecast': true } });
+    page.horizon.set(6);
+    await fixture.whenStable();
+    expect(chart.option.legend.selected).toEqual({ 'CAMS forecast': true });
+  });
+
+  it('shows the CAMS curve when CAMS replaces the model', async () => {
+    await render({ ...base, forecastSource: 'cams_fallback', forecast: [{ time: '2026-11-15T10:00:00Z', cams: 38.0 }] });
+    expect(chart.option.legend.selected).toEqual({ 'CAMS forecast': true });
   });
 });
