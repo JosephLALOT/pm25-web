@@ -7,6 +7,7 @@ export interface City {
   lat: number;                   // e.g. 21.03
   lon: number;                   // e.g. 105.85
   group: 'vietnam' | 'other';    // e.g. 'vietnam'
+  priority: boolean;             // Hanoi area, followed first, e.g. true
   pm25: number;                  // latest observed value in µg/m³, e.g. 48.2
   observationTimestamp: string;  // ISO date of that observation, e.g. '2026-11-01T00:00:00.000Z'
   dataFreshness: 'fresh' | 'stale'; // e.g. 'fresh'

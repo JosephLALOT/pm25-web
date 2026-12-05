@@ -13,7 +13,7 @@ vi.mock('echarts', () => ({
 
 const hanoi: City = {
   id: 'hanoi', name: 'Hanoi', station: 'Hanoi', country: 'VN', lat: 21.03, lon: 105.85,
-  group: 'vietnam', pm25: 48.2, observationTimestamp: '2026-11-15T09:00:00Z', dataFreshness: 'fresh',
+  group: 'vietnam', priority: true, pm25: 48.2, observationTimestamp: '2026-11-15T09:00:00Z', dataFreshness: 'fresh',
 };
 
 // what the API gives today: history, no model forecast

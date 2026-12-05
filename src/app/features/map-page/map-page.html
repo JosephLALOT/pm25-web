@@ -3,6 +3,12 @@
     <div #map class="map" role="region" aria-label="Map of monitoring stations"></div>
 
     <div class="legend">
+      <button type="button" class="heat-toggle" [attr.aria-pressed]="showHeat()" (click)="toggleHeat()">
+        {{ showHeat() ? 'Hide heatmap' : 'Show heatmap' }}
+      </button>
+      <button type="button" class="heat-toggle priority-toggle" [attr.aria-pressed]="priorityOnly()" (click)="togglePriorityOnly()">
+        {{ priorityOnly() ? 'Show all cities' : 'Priority cities only' }}
+      </button>
       <span class="muted">PM2.5 (µg/m³) · US EPA categories</span>
       <div class="chips">
         @for (cat of categories; track cat.label) {
@@ -10,13 +16,20 @@
         }
       </div>
     </div>
+    @if (showHeat()) {
+      <p class="heat-note muted">
+        Heatmap: PM2.5 interpolated between our cities (inverse distance weighting), in the colors of the
+        categories above: around a city it has the color of its marker. It fades out far from every city:
+        uncolored areas have no measuring station near them.
+      </p>
+    }
   </section>
 
   <aside class="list">
     <h2>Locations</h2>
     <p class="muted">Updated {{ updatedAt }}</p>
 
-    <h3>Vietnam</h3>
+    @if (vietnam().length) { <h3>Vietnam</h3> }
     <ul>
       @for (c of vietnam(); track c.id) {
         <li>
@@ -29,7 +42,7 @@
       }
     </ul>
 
-    <h3>Other countries</h3>
+    @if (others().length) { <h3>Other countries</h3> }
     <ul>
       @for (c of others(); track c.id) {
         <li>

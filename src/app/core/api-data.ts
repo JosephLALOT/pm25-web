@@ -13,6 +13,7 @@ interface ApiCity {
   country: string; // ISO code, e.g. 'VN'
   latitude: number;
   longitude: number;
+  is_priority?: boolean; // Hanoi area
 }
 
 interface ApiOverview {
@@ -37,7 +38,7 @@ interface ApiHistory {
   points: { time: string; pm2_5: number }[];
 }
 
-// Same public surface as MockData, filled from the API (pm25-platform).
+// Data of the public pages, filled from the API (pm25-platform).
 // The forecast and the model info come from the forecasts module, not built yet:
 // until then, forecast is empty and modelInfo is null (no model delivered).
 @Injectable({ providedIn: 'root' })
@@ -114,6 +115,7 @@ export function toCity(c: ApiCity, pm25: number, time: string, stale: boolean): 
     lat: c.latitude,
     lon: c.longitude,
     group: c.country === 'VN' ? 'vietnam' : 'other',
+    priority: c.is_priority ?? false,
     pm25,
     observationTimestamp: time,
     dataFreshness: stale ? 'stale' : 'fresh',

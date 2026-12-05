@@ -1,0 +1,73 @@
+:host { display: block; padding: 24px; max-width: 760px; margin: 0 auto; }
+
+.back { font-size: 14px; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--accent); }
+h1 { margin: 8px 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: 14px; }
+.small { font-size: 12px; font-weight: 400; }
+
+.card {
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.search { display: flex; gap: 8px; }
+.search input { flex: 1; }
+
+.places { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.place {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: left;
+  font: inherit;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.place:hover { border-color: var(--accent); }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; }
+label.check { flex-direction: row; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.error, .actions { grid-column: 1 / -1; }
+.actions { display: flex; gap: 10px; align-items: center; }
+
+input {
+  font: inherit;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+input[type='checkbox'] { width: auto; }
+
+button, a.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 14px;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+.ghost, a.ghost { color: var(--ink); background: none; border-color: var(--line); font-weight: 500; }
+.ghost:hover { color: var(--accent); border-color: var(--accent); }
+.error { color: #d32f2f; font-size: 14px; margin: 0; }
+
+@media (max-width: 600px) {
+  .fields { grid-template-columns: 1fr; }
+}

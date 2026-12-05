@@ -1,19 +1,25 @@
-import { TestBed } from '@angular/core/testing';
-import { MockData } from '../../core/mock-data';
+import { CityDetails, FORECAST_HOURS } from '../../core/models';
 import { chartWindow } from './chart-window';
 
+const HOUR = 3_600_000;
+const LAST = Date.parse('2026-11-01T00:00:00Z'); // last observation
+
+// 72 past hours ending at LAST, then h+1 → h+30
+const details: CityDetails = {
+  usAqi: 100,
+  advice: '',
+  modelVersion: '1.0.0',
+  weather: { condition: 'Sunny', temperature: 27, humidity: 70, windKmh: 6, windDir: 'NE' },
+  history: Array.from({ length: 72 }, (_, k) => ({ time: new Date(LAST - (71 - k) * HOUR).toISOString(), pm25: 40 + k % 5 })),
+  forecast: Array.from({ length: FORECAST_HOURS }, (_, k) => ({ time: new Date(LAST + (k + 1) * HOUR).toISOString(), model: 42, cams: 41 })),
+};
+
 describe('chartWindow', () => {
-  const details = () => TestBed.inject(MockData).details('hanoi')!;
-  const HOUR = 3_600_000;
-
   it('shows as much history as forecast', () => {
-    const d = details();
-    const lastObservation = Date.parse(d.history[d.history.length - 1].time);
-
     for (const hours of [6, 12, 24, 30]) {
-      const w = chartWindow(d, hours);
+      const w = chartWindow(details, hours);
       expect(w.forecast.length).toBe(hours);
-      expect(w.start).toBe(lastObservation - hours * HOUR);
+      expect(w.start).toBe(LAST - hours * HOUR);
       // one point per hour, the last observation included
       expect(w.history.length).toBe(hours + 1);
       expect(Date.parse(w.history[0].time)).toBe(w.start);
@@ -21,9 +27,8 @@ describe('chartWindow', () => {
   });
 
   it('zooms in as the horizon gets shorter', () => {
-    const d = details();
     const span = (hours: number) => {
-      const w = chartWindow(d, hours);
+      const w = chartWindow(details, hours);
       return Date.parse(w.forecast[w.forecast.length - 1].time) - w.start;
     };
     expect(span(6)).toBeLessThan(span(12));

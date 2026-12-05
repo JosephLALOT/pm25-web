@@ -15,5 +15,10 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         loadComponent: () => import('./features/admin-page/admin-page').then(m => m.AdminPage),
     },
+    {
+        path: 'admin/cities/new',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin-city-new/admin-city-new').then(m => m.AdminCityNew),
+    },
     { path: '**', redirectTo: '' }
 ];

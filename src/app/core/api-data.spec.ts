@@ -21,7 +21,7 @@ describe('ApiData', () => {
     const done = data.load();
     http.expectOne(`${base}/overview`).flush({
       items: [
-        { slug: 'hanoi', name: 'Hanoi', country: 'VN', latitude: 21.03, longitude: 105.85,
+        { slug: 'hanoi', name: 'Hanoi', country: 'VN', latitude: 21.03, longitude: 105.85, is_priority: true,
           time: '2026-11-15T09:00:00Z', pm2_5: 27.8, stale: false },
         { slug: 'bangkok', name: 'Bangkok', country: 'TH', latitude: 13.76, longitude: 100.5,
           time: '2026-11-15T06:00:00Z', pm2_5: 20.1, stale: true },
@@ -32,8 +32,8 @@ describe('ApiData', () => {
     await done;
 
     expect(data.cities().map(c => c.id)).toEqual(['hanoi', 'bangkok']);
-    expect(data.city('hanoi')).toMatchObject({ group: 'vietnam', pm25: 27.8, dataFreshness: 'fresh' });
-    expect(data.city('bangkok')).toMatchObject({ group: 'other', dataFreshness: 'stale' });
+    expect(data.city('hanoi')).toMatchObject({ group: 'vietnam', priority: true, pm25: 27.8, dataFreshness: 'fresh' });
+    expect(data.city('bangkok')).toMatchObject({ group: 'other', priority: false, dataFreshness: 'stale' });
   });
 
   it('loads current + history once per city', () => {

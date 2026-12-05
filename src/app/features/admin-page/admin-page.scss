@@ -4,12 +4,19 @@
 .top h1 { margin: 0; }
 .who { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
 
-.fake {
-  font-size: 13px;
-  color: var(--muted);
-  border-left: 3px solid var(--accent);
-  padding-left: 8px;
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.actions { display: flex; gap: 10px; align-items: center; }
+.muted { color: var(--muted); font-size: 14px; }
+.note { font-size: 13px; margin-top: 8px; }
+.tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
 }
+tr.created td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 
 section { margin-top: 28px; }
 h2 { font-size: 18px; }
@@ -27,18 +34,7 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 tr.inactive td { color: var(--muted); }
 
-.add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; }
-input {
-  font: inherit;
-  width: 150px;
-  padding: 6px 8px;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-button {
+button, a.button {
   font: inherit;
   font-weight: 600;
   padding: 6px 14px;
@@ -47,7 +43,9 @@ button {
   border: 1px solid var(--accent);
   border-radius: 6px;
   cursor: pointer;
+  text-decoration: none;
 }
+button:disabled { opacity: 0.5; cursor: default; }
 button.ghost { color: var(--ink); background: none; border-color: var(--line); font-weight: 500; }
 button.ghost:hover { color: var(--accent); border-color: var(--accent); }
 .error { color: #d32f2f; font-size: 14px; }
