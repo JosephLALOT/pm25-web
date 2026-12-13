@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 // Signed-in user, as pm25-auth will describe it (claims sub and role of the access token).
 export interface AuthUser {
@@ -9,8 +10,9 @@ export interface AuthUser {
 
 // FAKE authentication, until pm25-auth runs.
 // Accepts one hard-coded admin account and keeps the user in sessionStorage
-// (lost when the tab is closed). Nothing here is secure: the real protection
-// is the 401/403 of the back end.
+// (lost when the tab is closed). The access token is the development token of
+// the API (environment.devAdminToken, DEV_ADMIN_TOKEN on the API side): the
+// admin pages call the real /admin routes with it.
 //
 // To replace later with the real service (same public surface):
 // - login(): POST {authBaseUrl}/auth/login, access token in memory,
@@ -25,6 +27,8 @@ const STORAGE_KEY = 'fake-auth-user';
 export class Auth {
   readonly user = signal<AuthUser | null>(null);
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  // Bearer token sent to the API, null when signed out
+  readonly accessToken = computed(() => (this.user() ? environment.devAdminToken : null));
 
   constructor() {
     this.restore();

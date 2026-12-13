@@ -14,6 +14,7 @@ interface ApiCity {
   latitude: number;
   longitude: number;
   station_name?: string; // station the model forecasts for, e.g. 'Dragon'; omitted if not covered
+  is_priority?: boolean; // Hanoi area
 }
 
 interface ApiOverview {
@@ -47,7 +48,7 @@ export interface ApiForecast {
   points: { time: string; horizon_h: number; pm2_5?: number; cams_pm2_5?: number }[];
 }
 
-// Same public surface as MockData, filled from the API (pm25-platform).
+// Data of the public pages, filled from the API (pm25-platform).
 // modelInfo stays null until the API serves /model/info.
 @Injectable({ providedIn: 'root' })
 export class ApiData {
@@ -130,6 +131,7 @@ export function toCity(c: ApiCity, pm25: number, time: string, stale: boolean): 
     lat: c.latitude,
     lon: c.longitude,
     group: c.country === 'VN' ? 'vietnam' : 'other',
+    priority: c.is_priority ?? false,
     pm25,
     observationTimestamp: time,
     dataFreshness: stale ? 'stale' : 'fresh',

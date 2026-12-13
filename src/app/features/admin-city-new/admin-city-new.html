@@ -1,0 +1,53 @@
+<a class="back" routerLink="/admin">← Back-office</a>
+<h1>Add a city</h1>
+<p class="muted">
+  The city is created without any data. Right after, the API fetches its last 92 days of PM2.5 and
+  weather from Open-Meteo (with the latitude and longitude below), then the hourly collection keeps it
+  up to date. It appears on the map as soon as it has data.
+</p>
+
+<section class="card">
+  <h2>1. Find the place <span class="muted small">(optional)</span></h2>
+  <form class="search" (ngSubmit)="search()">
+    <input name="query" placeholder="e.g. Da Nang" [(ngModel)]="query" />
+    <button type="submit" class="ghost" [disabled]="searching()">Search</button>
+  </form>
+  @if (searchError()) {
+    <p class="muted small">{{ searchError() }}</p>
+  }
+  @if (places().length) {
+    <ul class="places">
+      @for (p of places(); track $index) {
+        <li>
+          <button type="button" class="place" (click)="pick(p)">
+            <strong>{{ p.name }}</strong>
+            <span>{{ p.admin1 ? p.admin1 + ', ' : '' }}{{ p.country }}</span>
+            <span class="muted small">{{ p.latitude }}, {{ p.longitude }} · {{ p.timezone }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <p class="muted small">Search by <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo Geocoding</a>.</p>
+</section>
+
+<section class="card">
+  <h2>2. Check and save</h2>
+  <form class="fields" (ngSubmit)="submit()">
+    <label>Name <input name="name" placeholder="Hanoi" required [(ngModel)]="form.name" (ngModelChange)="nameChanged()" /></label>
+    <label>Slug (URL, cannot change) <input name="slug" placeholder="hanoi" required [(ngModel)]="form.slug" (ngModelChange)="slugChanged()" /></label>
+    <label>Country <input name="country" placeholder="VN" maxlength="2" required [(ngModel)]="form.country" /></label>
+    <label>Latitude <input name="latitude" type="number" step="any" required [(ngModel)]="form.latitude" /></label>
+    <label>Longitude <input name="longitude" type="number" step="any" required [(ngModel)]="form.longitude" /></label>
+    <label>Time zone <input name="timezone" placeholder="Asia/Ho_Chi_Minh" required [(ngModel)]="form.timezone" /></label>
+    <label class="check"><input name="is_priority" type="checkbox" [(ngModel)]="form.is_priority" /> Priority (Hanoi area, listed first)</label>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Add the city' }}</button>
+      <a class="ghost button" routerLink="/admin">Cancel</a>
+    </div>
+  </form>
+</section>
