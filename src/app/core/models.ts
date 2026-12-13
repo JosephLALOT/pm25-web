@@ -69,7 +69,7 @@ export interface CityDetails {
   advice: string;               // e.g. 'Sensitive groups: limit outdoor activity.'
   modelVersion: string;         // e.g. 'g20-hourly-f3-replay-v1'
   weather: Weather;
-  history: HistoryPoint[];      // last 72 hours
+  history: HistoryPoint[];      // last 72 hours from the city's OpenAQ sensor
   forecast: ForecastPoint[];    // h+1 to h+24 (FORECAST_HOURS points)
   forecastSource: ForecastSource;
   fallbackReason?: string;      // why CAMS is served, e.g. 'model_unavailable'

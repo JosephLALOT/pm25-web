@@ -16,7 +16,7 @@
       <span class="big">{{ c.pm25 }}</span>
       <span class="muted">µg/m³</span>
       <span class="chip"><i [style.background]="category()?.color"></i>{{ category()?.label }}</span>
-      <span class="muted small">Observed {{ c.observationTimestamp | date: 'd MMM, HH:mm' }}</span>
+      <span class="muted small">CAMS estimate {{ c.observationTimestamp | date: 'd MMM, HH:mm' }}</span>
       <span class="freshness small" [class.stale]="c.dataFreshness === 'stale'">Data {{ c.dataFreshness }}</span>
     </div>
   </header>
@@ -37,15 +37,24 @@
         Our model forecast is not available for {{ c.name }} right now. The chart shows the CAMS forecast instead.
       </p>
     }
+    @if (details(); as d) {
+      @if (d.history.length === 0) {
+        <p class="notice small" role="status">OpenAQ station history is not available yet.</p>
+      }
+    }
     <div #chart class="chart" role="img" [attr.aria-label]="'PM2.5 history and forecast for ' + c.name"></div>
   </section>
 
   @if (details(); as d) {
     <section class="grid">
       <div class="card stat">
-        <span class="label">Last 24 h</span>
-        <strong>avg {{ last24()?.avg | number: '1.1-1' }}</strong>
-        <span class="sub">min {{ last24()?.min }} · max {{ last24()?.max }}</span>
+        <span class="label">Last 24 h (OpenAQ)</span>
+        @if (last24(); as stats) {
+          <strong>avg {{ stats.avg | number: '1.1-1' }}</strong>
+          <span class="sub">min {{ stats.min }} · max {{ stats.max }}</span>
+        } @else {
+          <span class="sub">OpenAQ station history unavailable</span>
+        }
       </div>
       @if (next24().length > 0) {
         <div class="card stat">

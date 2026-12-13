@@ -12,8 +12,10 @@ export interface ChartWindow {
 // The shorter the horizon, the shorter the window, so the forecast fills more of the chart.
 // e.g. chartWindow(details, 6) → 6 forecast points + 7 history points (-6 h → last observation)
 export function chartWindow(d: CityDetails, hours: number): ChartWindow {
-  const lastObservation = Date.parse(d.history[d.history.length - 1].time);
-  const start = lastObservation - hours * HOUR;
+  const lastObservation = d.history[d.history.length - 1]?.time;
+  const start = lastObservation
+    ? Date.parse(lastObservation) - hours * HOUR
+    : d.forecast.length > 0 ? Date.parse(d.forecast[0].time) : Date.now();
   return {
     forecast: d.forecast.slice(0, hours),
     history: d.history.filter(p => Date.parse(p.time) >= start),

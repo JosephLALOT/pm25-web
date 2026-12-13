@@ -29,4 +29,12 @@ describe('chartWindow', () => {
     expect(span(6)).toBeLessThan(span(12));
     expect(span(12)).toBeLessThan(span(24));
   });
+
+  it('can show a forecast window before OpenAQ history is available', () => {
+    const d = { ...details(), history: [] };
+    const w = chartWindow(d, 6);
+    expect(w.history).toEqual([]);
+    expect(w.forecast).toHaveLength(6);
+    expect(w.start).toBe(Date.parse(d.forecast[0].time));
+  });
 });

@@ -109,13 +109,15 @@ export class CityPage {
 
     // zoom: the shorter the horizon, the less history, so the forecast is drawn bigger
     const { forecast, history, start } = chartWindow(d, hours);
-    const lastObservation = d.history[d.history.length - 1].time;
+    const last = d.history[d.history.length - 1];
+    const lastObservation = last?.time;
 
     // [time, value] pairs, the format ECharts expects on a time axis. Hours
     // without a value are left out (e.g. no model line in CAMS fallback).
     const measured = history.map(p => [p.time, p.pm25]);
-    const model = forecast.filter(p => p.model !== undefined).map(p => [p.time, p.model!]);
-    const cams = forecast.filter(p => p.cams !== undefined).map(p => [p.time, p.cams!]);
+    const bridge = (points: (string | number)[][]) => last ? bridged(points, last.time, last.pm25) : points;
+    const model = bridge(forecast.filter(p => p.model !== undefined).map(p => [p.time, p.model!]));
+    const cams = bridge(forecast.filter(p => p.cams !== undefined).map(p => [p.time, p.cams!]));
 
     // without the model, CAMS is the forecast: always shown at first
     const camsVisible = model.length === 0 || showCams;
@@ -143,14 +145,17 @@ export class CityPage {
       },
       legend: {
         bottom: 0,
-        data: model.length > 0 ? ['Measured', 'Our model', CAMS] : ['Measured', CAMS],
+        data: model.length > 0 ? [OPENAQ, 'Our model', CAMS] : [OPENAQ, CAMS],
         selected: { [CAMS]: camsVisible },
         textStyle: { color: ink },
       },
       tooltip: {
         trigger: 'axis',
         formatter: (params: any) => {
-          const list = Array.isArray(params) ? params : [params];
+          // at the last observation, the forecasts only repeat the measured value
+          const list = (Array.isArray(params) ? params : [params])
+            .filter((p: any) => p.seriesName === OPENAQ || lastObservation === undefined || p.value[0] !== lastObservation);
+          if (list.length === 0) return '';
           const time = list[0].value[0] as string;
           const lines = list.map(p => `${p.marker} ${p.seriesName}: <b>${p.value[1]}</b> µg/m³`);
           const label = new Date(time).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -159,7 +164,7 @@ export class CityPage {
       },
       series: [
         {
-          name: 'Measured',
+          name: OPENAQ,
           type: 'line',
           data: measured,
           showSymbol: false,
@@ -168,9 +173,9 @@ export class CityPage {
           // vertical line at the last observation: measured on the left, forecast on the right
           markLine: {
             symbol: 'none',
-            label: { formatter: 'last obs.', color: ink },
+            label: { formatter: 'last OpenAQ obs.', color: ink },
             lineStyle: { color: ink, type: 'solid' },
-            data: [{ xAxis: lastObservation }],
+            data: lastObservation ? [{ xAxis: lastObservation }] : [],
           },
           // category bands in the background
           markArea: {
@@ -207,6 +212,16 @@ export class CityPage {
 
 // Legend name of the CAMS curve, also used to follow its toggle
 const CAMS = 'CAMS forecast';
+const OPENAQ = 'OpenAQ measurements';
+
+// Start the forecast curve at the last observation so it connects even when
+// OpenAQ is delayed. Only the endpoints are shown; no intermediate values are invented.
+// e.g. bridged([['12:00', 50]], '09:00', 48) → [['09:00', 48], ['12:00', 50]]
+export function bridged(points: (string | number)[][], lastTime: string, lastValue: number): (string | number)[][] {
+  if (points.length === 0) return points;
+  const gap = Date.parse(points[0][0] as string) - Date.parse(lastTime);
+  return gap > 0 ? [[lastTime, lastValue], ...points] : points;
+}
 
 // Value shown for a forecast hour: the model, or CAMS when the model is missing.
 // e.g. served({ time, model: 51, cams: 47.2 }) → 51   served({ time, cams: 47.2 }) → 47.2

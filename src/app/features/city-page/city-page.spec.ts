@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ApiData } from '../../core/api-data';
 import { City, CityDetails } from '../../core/models';
-import { CityPage } from './city-page';
+import { CityPage, bridged } from './city-page';
 
 // jsdom has no canvas: the chart library is replaced by a fake chart that
 // keeps the last options and the legend toggle handler
@@ -116,6 +116,37 @@ describe('CityPage', () => {
     page.horizon.set(6);
     await fixture.whenStable();
     expect(chart.option.legend.selected).toEqual({ 'CAMS forecast': true });
+  });
+
+  it('joins the forecast curves to the last observation, one hour before them', async () => {
+    await render({ ...withModel, forecast: [{ time: '2026-11-15T10:00:00Z', model: 50.2, cams: 44.0 }] });
+    const [, model, cams] = chart.option.series;
+    expect(model.data).toEqual([['2026-11-15T09:00:00Z', 48.2], ['2026-11-15T10:00:00Z', 50.2]]);
+    expect(cams.data).toEqual([['2026-11-15T09:00:00Z', 48.2], ['2026-11-15T10:00:00Z', 44.0]]);
+
+    // the tooltip of the last observation does not repeat it for the forecasts
+    const at = (seriesName: string) => ({ seriesName, marker: '', value: ['2026-11-15T09:00:00Z', 48.2] });
+    const tip: string = chart.option.tooltip.formatter([at('OpenAQ measurements'), at('Our model'), at('CAMS forecast')]);
+    expect(tip).toContain('OpenAQ measurements');
+    expect(tip).not.toContain('Our model');
+  });
+
+  it('renders forecasts without inventing history when OpenAQ has no data', async () => {
+    const { text } = await render({
+      ...base, history: [], forecastSource: 'cams_fallback',
+      forecast: [{ time: '2026-11-15T10:00:00Z', cams: 38.0 }],
+    });
+    expect(text).toContain('OpenAQ station history is not available yet');
+    const [history, , cams] = chart.option.series;
+    expect(history.data).toEqual([]);
+    expect(cams.data).toEqual([['2026-11-15T10:00:00Z', 38.0]]);
+  });
+
+  it('joins the forecast to the last observation even when OpenAQ is delayed', () => {
+    const points = [['2026-11-15T12:00:00Z', 50]];
+    expect(bridged(points, '2026-11-15T09:00:00Z', 48)).toEqual([['2026-11-15T09:00:00Z', 48], ...points]);
+    expect(bridged(points, '2026-11-15T13:00:00Z', 48)).toEqual(points); // forecast already precedes the observation
+    expect(bridged([], '2026-11-15T09:00:00Z', 48)).toEqual([]);
   });
 
   it('shows the CAMS curve when CAMS replaces the model', async () => {
