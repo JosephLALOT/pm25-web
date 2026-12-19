@@ -16,7 +16,7 @@
       <span class="big">{{ c.pm25 }}</span>
       <span class="muted">µg/m³</span>
       <span class="chip"><i [style.background]="category()?.color"></i>{{ category()?.label }}</span>
-      <span class="muted small">CAMS estimate {{ c.observationTimestamp | date: 'd MMM, HH:mm' }}</span>
+      <span class="muted small">OpenAQ reading {{ c.observationTimestamp | date: 'd MMM, HH:mm' }}</span>
       <span class="freshness small" [class.stale]="c.dataFreshness === 'stale'">Data {{ c.dataFreshness }}</span>
     </div>
   </header>
@@ -71,7 +71,7 @@
       <div class="card stat">
         <span class="label">US AQI</span>
         <strong>{{ d.usAqi }}</strong>
-        <span class="sub">from Open-Meteo</span>
+        <span class="sub">from the PM2.5 reading</span>
       </div>
     </section>
 

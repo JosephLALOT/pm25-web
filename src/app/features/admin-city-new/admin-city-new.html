@@ -1,9 +1,10 @@
 <a class="back" routerLink="/admin">← Back-office</a>
 <h1>Add a city</h1>
 <p class="muted">
-  The city is created without any data. Right after, the API fetches its last 92 days of PM2.5 and
-  weather from Open-Meteo (with the latitude and longitude below), then the hourly collection keeps it
-  up to date. It appears on the map as soon as it has data.
+  The city is created without any data. Right after, the API fetches its CAMS forecast and weather
+  from Open-Meteo (with the latitude and longitude below), then the hourly collection keeps them up to
+  date. Its current value and history come from an OpenAQ station, which a developer links to the
+  city in the database: until then it has no value on the map.
 </p>
 
 <section class="card">

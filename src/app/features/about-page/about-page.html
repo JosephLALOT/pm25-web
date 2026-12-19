@@ -30,9 +30,11 @@
     <section id="data">
       <h2>Where the data comes from</h2>
       <p>
-        Current values, history and the CAMS forecast come from the
+        Current values and history are hourly PM2.5 readings from one ground station per city,
+        published by <a href="https://openaq.org/" target="_blank" rel="noopener">OpenAQ</a>.
+        The CAMS forecast, used as a comparison and as a fallback, comes from the
         <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo Air Quality API</a>.
-        Our server fetches them every hour and keeps them in memory.
+        Our server fetches them every hour and keeps them in its database.
       </p>
     </section>
 
@@ -64,14 +66,14 @@
     <section id="limits">
       <h2>Limits</h2>
       <div class="callout">
-        <strong>Modelled, not measured.</strong>
-        Outside Europe, values come from the CAMS global model at about 45 km resolution.
-        They are estimates for the area, not readings from a ground station.
+        <strong>One station per city.</strong>
+        Values are readings from a single ground station, which may not stand for the whole city.
+        A city without a station, or whose station has not reported recently, shows no value or
+        is marked stale.
       </div>
       <p>
-        Our model forecasts the station's value, while the measured curve comes from CAMS for the
-        city area, so the two curves can differ where they meet.
-      </p>
+        The CAMS forecast comes from a global model at about 45 km resolution: it estimates the
+        city area, not the station, so it can differ from the readings.
       <p>
         If the station's latest reading is too old, or the model does not answer, the site
         automatically shows the CAMS forecast instead.
@@ -105,8 +107,8 @@
     <section id="credits">
       <h2>Credits</h2>
       <p>
-        Air-quality data: Copernicus Atmosphere Monitoring Service (CAMS), via Open-Meteo.com.
-        Map data © OpenStreetMap contributors.
+        Measurements: OpenAQ. Forecast baseline: Copernicus Atmosphere Monitoring Service (CAMS),
+        via Open-Meteo.com. Map data © OpenStreetMap contributors.
       </p>
     </section>
   </article>
