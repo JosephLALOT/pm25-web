@@ -1,4 +1,4 @@
-import { FADE_KM, MAX_ALPHA, colorFor, distanceKm, fadeAlpha, fieldAt, heatImage } from './pm25-heat-layer';
+import { FADE_KM, MAX_ALPHA, PLATEAU_KM, colorFor, distanceKm, fadeAlpha, fieldAt, heatImage } from './pm25-heat-layer';
 
 const hanoi = { lat: 21.03, lon: 105.85, pm25: 62 };
 const haiphong = { lat: 20.86, lon: 106.68, pm25: 28 };
@@ -29,11 +29,20 @@ describe('heatmap field', () => {
     expect(mid).toBeLessThan(62);
   });
 
-  it('fades out with the distance to the nearest city', () => {
+  it('keeps its opacity around a city, then fades out smoothly', () => {
+    expect(MAX_ALPHA).toBe(0.6);
     expect(fadeAlpha(0)).toBe(MAX_ALPHA);
-    expect(fadeAlpha(FADE_KM / 2)).toBeCloseTo(MAX_ALPHA * 0.75);
+    expect(fadeAlpha(PLATEAU_KM)).toBe(MAX_ALPHA);
+    expect(fadeAlpha((PLATEAU_KM + FADE_KM) / 2)).toBeCloseTo(MAX_ALPHA / 2);
+    expect(fadeAlpha(300)).toBeGreaterThan(fadeAlpha(400));
     expect(fadeAlpha(FADE_KM)).toBe(0);
     expect(fadeAlpha(2 * FADE_KM)).toBe(0);
+  });
+
+  it('blends two cities with an inverse distance weighting of power 2', () => {
+    const a = { lat: 0, lon: 0, pm25: 10 };
+    const b = { lat: 0, lon: 2, pm25: 40 };
+    expect(fieldAt([a, b], 0, 0.5).value).toBeCloseTo((9 * 10 + 40) / 10); // distances 1:3, weights 9:1
   });
 
   it('has no image without cities', () => {

@@ -11,16 +11,18 @@ export interface HeatPoint {
 // - between cities, the value is an inverse distance weighting (IDW): the
 //   nearer a city, the more its value counts; on a city it is exactly its value;
 // - the color is the US EPA category color of that value (as the markers);
-// - the field fades out with the distance to the nearest city, so places far
-//   from every station stay uncolored instead of showing invented values.
+// - the field keeps its opacity around each city, then fades out with the
+//   distance to the nearest city, so places far from every station stay
+//   uncolored instead of showing invented values.
 // It is drawn once into an image that Leaflet stretches over the map
 // (L.imageOverlay): zoom and pan are handled by Leaflet.
 
-export const FADE_KM = 700;      // field fully transparent this far from any city
-export const IDW_POWER = 3;     // high: near a city, its own value dominates
-export const MAX_ALPHA = 0.75;   // opacity on a city
-const IMAGE_WIDTH = 700;         // px of the computed image (stretched by Leaflet)
-const BLUR_PX = 6;               // softens the borders between categories
+export const PLATEAU_KM = 200;   // full opacity up to this distance from a city
+export const FADE_KM = 650;      // field fully transparent this far from any city
+export const IDW_POWER = 2;      // values blend gradually from one city to the next
+export const MAX_ALPHA = 0.6;    // the map stays readable under the field
+const IMAGE_WIDTH = 900;         // px of the computed image (stretched by Leaflet)
+const BLUR_PX = 12;              // softens the borders between categories
 
 // e.g. colorFor(48.2) → [255, 126, 0], the orange of USG: exactly the color
 // of the category, like the markers (a smooth gradient made yellow cities
@@ -57,10 +59,10 @@ export function fieldAt(cities: HeatPoint[], lat: number, lon: number): { value:
   return { value: den ? num / den : 0, nearestKm };
 }
 
-// opacity: MAX_ALPHA on a city, slowly at first, down to 0 at FADE_KM
+// opacity: MAX_ALPHA up to PLATEAU_KM from a city, then a smoothstep down to 0 at FADE_KM
 export function fadeAlpha(nearestKm: number): number {
-  const t = Math.min(1, nearestKm / FADE_KM);
-  return MAX_ALPHA * (1 - t * t);
+  const t = Math.min(1, Math.max(0, (nearestKm - PLATEAU_KM) / (FADE_KM - PLATEAU_KM)));
+  return MAX_ALPHA * (1 - t * t * (3 - 2 * t));
 }
 
 // Web Mercator y of a latitude, so the image rows follow the map projection
